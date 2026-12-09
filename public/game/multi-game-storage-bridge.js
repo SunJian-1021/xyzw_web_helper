@@ -289,10 +289,10 @@
   root.MultiGameStorageBridge = api;
 
   // Self-init is only for legacy multi-game.html.
-  // On index.html, local-bootstrap.js handles seeding and install() in the
-  // correct order (read raw localStorage → derive accountBase64 → install bridge).
-  const isIndexHtml = root.location?.pathname?.endsWith("index.html");
-  if (root.window === root && root.document && !isIndexHtml) {
+  // The current entry can be served as /game/ instead of /game/index.html.
+  // Leave both forms to local-bootstrap.js so it can read raw storage first.
+  const isLegacyEntry = root.location?.pathname?.endsWith("/multi-game.html");
+  if (root.window === root && root.document && isLegacyEntry) {
     const params = new URLSearchParams(root.location.search);
     const scopes = params.getAll("scope");
     const binIds = params.getAll("bin_id");

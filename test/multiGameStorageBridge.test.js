@@ -1,5 +1,35 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
+
+test("current game entry paths defer isolation to the new bootstrap", () => {
+  const source = readFileSync(
+    new URL("../public/game/multi-game-storage-bridge.js", import.meta.url),
+    "utf8",
+  );
+  for (const pathname of ["/game", "/game/", "/helper/game/index.html"]) {
+    for (const search of [
+      "",
+      "?scope=mg-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&bin_id=fixture",
+    ]) {
+      const context = {
+        URLSearchParams,
+        location: { pathname, search },
+        document: { body: { textContent: "" } },
+      };
+      context.window = context;
+      vm.runInNewContext(source, context);
+      assert.equal(
+        typeof context.MultiGameStorageBridge.install,
+        "function",
+        pathname,
+      );
+      assert.equal(context.__MULTI_GAME_BRIDGE_ERROR__, undefined, pathname);
+      assert.equal(context.document.body.textContent, "", pathname);
+    }
+  }
+});
 
 delete globalThis.MultiGameStorageBridge;
 await import("../public/game/multi-game-storage-bridge.js").catch(
